@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Licenças | Software Store</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="app.js"></script>
+  <header>
+    <nav>
+      <strong><i>◈</i> Software Store</strong
+      ><button id="stock" class="active">Estoque</button
+      ><button id="sales">Vendas</button><a href="/docs">API ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h1 id="title">Estoque de licenças</h1>
+      <button class="primary" id="new">＋ Nova venda</button>
+    </section>
+    <p id="error" role="alert"></p>
+    <article>
+      <div>Licenças disponíveis<b id="count"></b></div>
+      <div>Valor em estoque<b id="value"></b></div>
+      <div>Produtos com saldo baixo<b id="low"></b></div>
+      <div>Vendas registradas<b id="total"></b></div>
+    </article>
+    <aside>
+      <section>
+        <input
+          type="search"
+          placeholder="Buscar produto"
+          aria-label="Buscar produto"
+          id="query"
+        /><select id="filter" aria-label="Filtrar saldo">
+          <option value="">Todos os saldos</option>
+          <option>Disponível</option>
+          <option>Saldo baixo</option>
+          <option>Esgotado</option>
+        </select>
+      </section>
+      <div class="scroll">
+        <table>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="empty" hidden>Nenhum resultado.</p>
+    </aside>
+  </main>
+  <dialog>
+    <form>
+      <h2>Nova venda</h2>
+      <label>Produto<select required name="produto_id"></select></label>
+      <label>Cliente<select required name="cliente_id"></select></label>
+      <label>Vendedor<select required name="vendedor_id"></select></label>
+      <label
+        >Quantidade<input
+          type="number"
+          required
+          min="1"
+          value="1"
+          name="quantidade"
+      /></label>
+      <p role="alert" id="message"></p>
+      <section>
+        <button type="button" id="close">Cancelar</button
+        ><button class="primary" id="submit">Registrar venda</button>
+      </section>
+    </form>
+  </dialog>
+</html>
