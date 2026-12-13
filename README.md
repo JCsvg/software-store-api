@@ -1,60 +1,41 @@
-# Loja de Software
+# Software Store API
 
-## Descrição  
-Sistema de gerenciamento de loja de software com funcionalidades para:  
-- Cadastro, atualização, remoção e consulta de Clientes, Produtos, Vendedores, Compras, Pagamentos e Estoque.  
-- Relatórios avançados utilizando JOINs para análise de compras e vendas.  
+Controle de licenças de software com FastAPI e MySQL 8.4. Cada venda baixa o estoque e registra a compra e o pagamento na mesma transação. O painel em TypeScript permite pesquisar produtos, filtrar o saldo e registrar vendas.
 
-## Funcionalidades  
-- Gerenciamento de Clientes: Cadastro, consulta por nome ou ID, atualização e exclusão.  
-- Gerenciamento de Produtos: Cadastro, atualização de estoque, consulta e exclusão.  
-- Controle de Vendas e Pagamentos: Registro de compras e pagamentos com relatórios detalhados.  
-- Relatórios: Consultas avançadas para análise de vendas e estoque.  
+[Esquema SQL](database/01-schema.sql) · [Testes de integração](tests/test_store.py)
 
-## Estrutura do Projeto  
-```md
-  projetoBD/
-  ├── src/
-  │   ├── database/
-  │   │   └── meubancoConnector.py  # Conexão com o banco MySQL
-  │   ├── models/                   # Modelos das tabelas (Cliente, Produto, etc.)
-  │   ├── menu/                     # Menus para navegação
-  │   ├── utils/                    # Validações e visualizações
-  │   └── main.py                   # Inicialização do sistema
-  └── README.md                     # Documentação do projeto
-  └── DATABASE.md                   # Documentação do Banco de Dados
-  └── HELP.md                       # Instruções de uso do sistema
-````
+## Executar localmente
 
-## Tecnologias Utilizadas
+Use Python 3.11 ou superior, Node.js 22 e Docker Compose v2. Na raiz do projeto, execute em Bash
 
-- Linguagem: Python
-- Banco de Dados: MySQL
-- Bibliotecas: `mysql.connector` para conexão com o banco de dados.
-
-## Instalação e Execução
-
-1. Instale as dependências com:
-    
-    ```bash
-    pip install mysql-connector-python
-    ```
-    
-2. Configure o banco de dados em `meubancoConnector.py`.
-```python
-import mysql.connector
-
-def getConnection():
-    return mysql.connector.connect(
-        host="SEU_HOST",        # Ex: "localhost" ou "127.0.0.1"
-        database="NOME_BANCO",  # Ex: "loja"
-        user="SEU_USUARIO",     # Ex: "root"
-        passwd="SUA_SENHA"      # Ex: "senha_segura"
-    )
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+docker compose up -d --wait
+npm ci
+npm run build
+python demo.py
+uvicorn main:app
 ```
-3. Execute o sistema com:
-    
-    ```bash
-    python src/main.py
-    ```
-    
+
+Abra o [painel](http://127.0.0.1:8000/) ou o [Swagger UI](http://127.0.0.1:8000/docs). O comando opcional `python demo.py` popula um banco vazio com 9 produtos, 3 clientes, 2 vendedores e 9 vendas fictícias. Para começar com dados próprios, pule o comando e use o Swagger UI para cadastrar clientes, vendedores e produtos.
+
+O Compose inicializa um volume MySQL na primeira execução. A API usa as variáveis de ambiente `DB_HOST` (127.0.0.1), `DB_PORT` (33306), `DB_USER` (loja), `DB_NAME` (loja) e `DB_PASSWORD` (local). Use `docker compose down` para encerrar o banco e preservar o volume.
+
+## Registrar uma venda
+
+Com a demonstração carregada, execute em outro terminal
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/compras \
+  -H 'Content-Type: application/json' \
+  -d '{"produto_id":1,"cliente_id":1,"vendedor_id":1,"quantidade":2}'
+```
+
+A API calcula o total de R$ 338,00 com o preço cadastrado. O saldo passa de 31 para 29. A consulta com `FOR UPDATE` bloqueia a linha até o fim da transação. Se o saldo for insuficiente, a API retorna 409. Para cancelar, envie `DELETE /api/compras/{id}` com o ID da compra. A operação repõe o saldo e remove o pagamento.
+
+## Testar e compilar
+
+- `bash test.sh` executa o pytest em outro MySQL, na porta 33307, e remove o volume de teste ao terminar. Ative o ambiente virtual antes de rodar.
+- `npm run build` verifica os tipos e compila `web/app.ts` para JavaScript.
