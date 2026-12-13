@@ -1,6 +1,19 @@
-# Software Store API
+# Controle de Estoque (Software Store API)
 
-Controle de licenças de software com FastAPI e MySQL 8.4. Cada venda baixa o estoque e registra a compra e o pagamento na mesma transação. O painel em TypeScript permite pesquisar produtos, filtrar o saldo e registrar vendas.
+Projeto de Banco de Dados I da UEL. O painel permite consultar licenças de software e registrar vendas. A API grava a compra, o pagamento e a baixa de estoque na mesma transação.
+
+| Consulta de estoque | Histórico de vendas |
+| :---: | :---: |
+| ![Consulta de estoque](imagens/readme/estoque-menu.webp) | ![Histórico de vendas](imagens/readme/estoque-vendas.webp) |
+
+## Ferramentas usadas
+
+| Ferramenta | Uso no projeto |
+| --- | --- |
+| Python e FastAPI | API de produtos, clientes e compras. |
+| MySQL 8.4 e InnoDB | Transações e bloqueio do saldo durante a venda. |
+| TypeScript, HTML e CSS | Filtros de produtos e formulário de venda. |
+| Docker Compose e pytest | Banco isolado para os testes de integração. |
 
 [Esquema SQL](database/01-schema.sql) · [Testes de integração](tests/test_store.py)
 
