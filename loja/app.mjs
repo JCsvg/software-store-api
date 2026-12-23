@@ -36,6 +36,25 @@ function table(cols, rows) {
   }
   $("list").replaceChildren(table);
 }
+// molde de cada peça, na cor do tecido
+const moldes = {
+  Camiseta: "M13 4 4 9l3 9 5-2v20h24V16l5 2 3-9-9-5h-6c-1 6-9 6-10 0z",
+  Vestido: "M17 3l-2 11 4 6-9 17h28l-9-17 4-6-2-11-3 1c-1 6-7 6-8 0z",
+  Blazer: "M16 3 6 8l-2 29h7l1-17v18h24V20l1 17h7l-2-29-10-5-8 17z",
+  Calça: "M14 3h20l3 34H27l-3-24-3 24H11z",
+  Shorts: "M12 9h24l4 23H27l-3-11-3 11H8z",
+};
+function desenho(p) {
+  const ns = "http://www.w3.org/2000/svg",
+    svg = document.createElementNS(ns, "svg"),
+    path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 48 40");
+  svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", moldes[p.nome] ?? moldes.Camiseta);
+  path.setAttribute("fill", p.hex);
+  svg.append(path);
+  return svg;
+}
 function button(label, click, low = false) {
   const el = document.createElement("button");
   el.textContent = label;
@@ -61,7 +80,7 @@ function receipt(m) {
 function refresh() {
   const f = filial(),
     { receita, lucro, ticket, itens } = indicadores(s, f);
-  $("title").textContent = aba + " · " + lojas[f];
+  $("title").textContent = aba + " da loja " + lojas[f];
   const metrics =
     val("role") === "Gerente" || val("role") === "Administrador"
       ? [
@@ -92,6 +111,7 @@ function refresh() {
     b.hidden = metrics.length < 4 && b.dataset.tab !== "Estoque";
   }
   $("searchbar").hidden = aba !== "Estoque";
+  $("list").dataset.aba = aba;
   if (aba === "Estoque") {
     const rows = [];
     for (let i = 0; i < s.produtos.length; i += 4) {
@@ -105,10 +125,9 @@ function refresh() {
         )
       )
         continue;
-      const span = document.createElement("span"),
-        dot = document.createElement("i");
-      dot.style.background = p.hex;
-      span.append(dot, p.nome + " " + p.cor);
+      const span = document.createElement("span");
+      span.className = "peca";
+      span.append(desenho(p), p.nome + " " + p.cor);
       rows.push([
         span,
         p.colecao,

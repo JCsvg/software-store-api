@@ -6,7 +6,7 @@
   /><title>Avesso | Estoque e vendas</title
   ><link rel="stylesheet" href="style.css" /><link rel="icon" href="data:," />
   <header>
-    <strong>AVESSO<span>.</span></strong>
+    <strong>A<b>V</b>ESSO<small>moda com o forro à mostra</small></strong>
     <nav>
       <button data-tab="Estoque">Estoque</button
       ><button data-tab="Análises">Análises</button
@@ -23,7 +23,6 @@
     </select>
   </header>
   <main>
-    <small>SIMULAÇÃO LOCAL / MODA E VAREJO</small>
     <h1 id="title">Estoque</h1>
     <section id="metrics"></section>
     <div class="layout">
@@ -40,7 +39,7 @@
         <div id="list"></div>
       </article>
       <aside>
-        <h2>Movimentação</h2>
+        <h2>Etiqueta de movimentação</h2>
         <form id="form">
           <label
             >Operador<input id="operator" value="Luiza" required maxlength="30"
@@ -86,7 +85,7 @@
             /></label>
           </div>
           <label>Motivo<input id="reason" maxlength="100" /></label>
-          <b id="amount"></b><button class="cta">Confirmar</button>
+          <b id="amount"></b><button class="cta">Confirmar movimentação</button>
         </form>
         <p id="message" role="status"></p>
         <button id="reset" hidden>Restaurar demonstração</button>
