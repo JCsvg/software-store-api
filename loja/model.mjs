@@ -20,26 +20,38 @@ export const roles = {
   ],
 };
 export const lojas = ["Centro", "Shopping"];
+export const catalogo = [
+  // nome, cor, preço, custo, coleção, categoria, linha, foto
+  ["Camiseta", "Areia", 79, 39.5, "Essenciais", "Camisetas", "u", "camiseta1"],
+  ["Camisa de linho", "Cru", 189, 88, "Verão", "Camisas", "u", "camisa1"],
+  ["Conjunto", "Canela", 349, 182, "Urbana", "Alfaiataria", "f", "modelo1"],
+  ["Calça", "Índigo", 189, 84, "Urbana", "Calças", "u", "calca3"],
+  ["Tricô", "Caramelo", 219, 104, "Essenciais", "Malhas", "u", "malha4"],
+  ["Moletom", "Aveia", 229, 112, "Urbana", "Malhas", "m", "modelo4"],
+  ["Bolsa", "Castanho", 259, 120, "Urbana", "Bolsas", "f", "bolsa2"],
+  ["Blazer", "Areia", 379, 196, "Urbana", "Alfaiataria", "f", "modelo2"],
+  ["Vestido", "Coral", 219, 96, "Verão", "Vestidos", "f", "vestido-coral"],
+  ["Vestido", "Rosas", 139, 82, "Verão", "Vestidos", "f", "vestido-rosas"],
+  ["Shorts jeans", "Claro", 129, 58, "Verão", "Shorts", "f", "shorts-jeans"],
+  ["Shorts de sarja", "Sortido", 89, 48, "Verão", "Shorts", "m", "shorts-sarja"],
+];
+const outlet = ["vestido-rosas", "shorts-sarja"];
 export function iniciar() {
   const produtos = [];
-  for (const [nome, cor, hex, preco, custo, colecao] of [
-    ["Camiseta", "Areia", "#d1bfa6", 7900, 3950, "Essenciais"],
-    ["Camiseta", "Azul", "#355574", 7900, 3950, "Essenciais"],
-    ["Vestido", "Vinho", "#7e3644", 21900, 9600, "Verão"],
-    ["Blazer", "Canela", "#bc7552", 34900, 18200, "Urbana"],
-    ["Calça", "Índigo", "#223652", 18900, 8400, "Urbana"],
-    ["Shorts", "Oliva", "#79845c", 11900, 4800, "Verão"],
-  ]) {
-    for (const tamanho of ["P", "M", "G", "GG"]) {
+  for (const [nome, cor, preco, custo, colecao, categoria, linha, foto] of catalogo) {
+    for (const tamanho of categoria === "Bolsas" ? ["Único"] : ["P", "M", "G", "GG"]) {
       const i = produtos.length;
       produtos.push({
         sku: String(410000 + i),
         nome,
         cor,
-        hex,
-        preco,
-        custo,
+        preco: preco * 100,
+        custo: custo * 100,
         colecao,
+        categoria,
+        linha,
+        foto,
+        outlet: outlet.includes(foto),
         tamanho,
         saldo: [(i * 5 + 8) % 12, (i * 2 + 3) % 11],
       });

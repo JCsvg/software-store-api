@@ -1,9 +1,10 @@
 import { roles, lojas, iniciar, executar, indicadores } from "./model.mjs";
+import { montarVitrine } from "./vitrine.mjs";
 const $ = (id) => document.getElementById(id),
   val = (id) => $(id).value;
 const money = (n) =>
   (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const chave = "avesso.v1";
+const chave = "avesso.v2";
 function ler() {
   return JSON.parse(localStorage.getItem(chave)) || iniciar();
 }
@@ -36,24 +37,11 @@ function table(cols, rows) {
   }
   $("list").replaceChildren(table);
 }
-// molde de cada peça, na cor do tecido
-const moldes = {
-  Camiseta: "M13 4 4 9l3 9 5-2v20h24V16l5 2 3-9-9-5h-6c-1 6-9 6-10 0z",
-  Vestido: "M17 3l-2 11 4 6-9 17h28l-9-17 4-6-2-11-3 1c-1 6-7 6-8 0z",
-  Blazer: "M16 3 6 8l-2 29h7l1-17v18h24V20l1 17h7l-2-29-10-5-8 17z",
-  Calça: "M14 3h20l3 34H27l-3-24-3 24H11z",
-  Shorts: "M12 9h24l4 23H27l-3-11-3 11H8z",
-};
-function desenho(p) {
-  const ns = "http://www.w3.org/2000/svg",
-    svg = document.createElementNS(ns, "svg"),
-    path = document.createElementNS(ns, "path");
-  svg.setAttribute("viewBox", "0 0 48 40");
-  svg.setAttribute("aria-hidden", "true");
-  path.setAttribute("d", moldes[p.nome] ?? moldes.Camiseta);
-  path.setAttribute("fill", p.hex);
-  svg.append(path);
-  return svg;
+function miniatura(p) {
+  const img = new Image(32, 42);
+  img.src = "fotos/" + p.foto + ".jpg";
+  img.alt = "";
+  return img;
 }
 function button(label, click, low = false) {
   const el = document.createElement("button");
@@ -114,9 +102,10 @@ function refresh() {
   $("list").dataset.aba = aba;
   if (aba === "Estoque") {
     const rows = [];
-    for (let i = 0; i < s.produtos.length; i += 4) {
-      const grupo = s.produtos.slice(i, i + 4),
-        p = grupo[0];
+    for (const grupo of Object.values(
+      Object.groupBy(s.produtos, (p) => p.foto),
+    )) {
+      const p = grupo[0];
       if (
         !grupo.some((x) =>
           (label(x) + " " + x.sku + " " + x.colecao)
@@ -127,12 +116,14 @@ function refresh() {
         continue;
       const span = document.createElement("span");
       span.className = "peca";
-      span.append(desenho(p), p.nome + " " + p.cor);
+      span.append(miniatura(p), p.nome + " " + p.cor);
       rows.push([
         span,
         p.colecao,
-        ...grupo.map((x) =>
-          button(
+        ...["P", "M", "G", "GG", "Único"].map((t) => {
+          const x = grupo.find((v) => v.tamanho === t);
+          if (!x) return "";
+          return button(
             x.saldo[f],
             () => {
               $("sku").value = x.sku;
@@ -140,12 +131,15 @@ function refresh() {
               $("sku").focus();
             },
             x.saldo[f] < 2,
-          ),
-        ),
+          );
+        }),
         money(p.preco),
       ]);
     }
-    table(["Produto", "Coleção", "P", "M", "G", "GG", "Preço"], rows);
+    table(
+      ["Produto", "Coleção", "P", "M", "G", "GG", "Único", "Preço"],
+      rows,
+    );
   } else if (aba === "Análises")
     table(
       ["Curva", "Item", "Vendas", "Repor · 14 dias", "Sem venda · 30 dias"],
@@ -190,6 +184,7 @@ function refresh() {
       .map((x) => [x.id, "#" + x.id + " · " + x.sku + " · " + money(x.valor)]),
   );
   update();
+  vitrine.desenhar();
 }
 function update() {
   const t = tipo(),
@@ -291,7 +286,7 @@ function stop() {
   video.srcObject?.getTracks().forEach((t) => t.stop());
   video.srcObject = null;
   video.hidden = true;
-  $("scan").textContent = "▥ Ler código";
+  $("scan").textContent = "Ler código";
 }
 window.addEventListener("pagehide", stop);
 $("scan").onclick = async () => {
@@ -327,4 +322,33 @@ $("scan").onclick = async () => {
     $("filter").focus();
   }
 };
+// vitrine e sacola: a compra pelo site é uma venda online no mesmo saldo
+async function comprar(itens, pagamento) {
+  await navigator.locks.request(chave, () => {
+    let novo = ler();
+    for (const [sku, q] of itens)
+      novo = executar(novo, {
+        sku,
+        q,
+        filial: filial(),
+        nome: "Loja online",
+        perfil: "Vendedor",
+        tipo: "Venda",
+        canal: "Online",
+        pagamento,
+      });
+    s = novo;
+    localStorage.setItem(chave, JSON.stringify(s));
+  });
+  refresh();
+}
+const vitrine = montarVitrine({
+  estado: () => s,
+  filial,
+  trocarLoja(i) {
+    $("shop").selectedIndex = i;
+    refresh();
+  },
+  comprar,
+});
 refresh();

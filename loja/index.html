@@ -1,106 +1,176 @@
 <!doctype html>
 <html lang="pt-BR">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>Avesso | Estoque e vendas</title
-  ><link rel="stylesheet" href="style.css" /><link rel="icon" href="data:," />
-  <header>
-    <strong>A<b>V</b>ESSO<small>moda com o forro à mostra</small></strong>
-    <nav>
-      <button data-tab="Estoque">Estoque</button
-      ><button data-tab="Análises">Análises</button
-      ><button data-tab="Histórico">Histórico</button>
-    </nav>
-    <select id="shop" aria-label="Loja">
-      <option>Centro</option>
-      <option>Shopping</option></select
-    ><select id="role" aria-label="Perfil">
-      <option>Gerente</option>
-      <option>Vendedor</option>
-      <option>Estoquista</option>
-      <option>Administrador</option>
-    </select>
-  </header>
-  <main>
-    <h1 id="title">Estoque</h1>
-    <section id="metrics"></section>
-    <div class="layout">
-      <article>
-        <div id="searchbar">
-          <input
-            id="filter"
-            type="search"
-            placeholder="Buscar produto, cor ou código"
-            aria-label="Busca"
-          /><button id="scan">▥ Ler código</button>
-        </div>
-        <video id="video" playsinline muted hidden></video>
-        <div id="list"></div>
-      </article>
-      <aside>
-        <h2>Etiqueta de movimentação</h2>
-        <form id="form">
-          <label
-            >Operador<input id="operator" value="Luiza" required maxlength="30"
-          /></label>
-          <label>Operação<select id="action"></select></label
-          ><label id="original"
-            >Venda de origem<select id="sale"></select
-          ></label>
-          <label>Produto<select id="sku"></select></label
-          ><label id="replacement"
-            >Levar no lugar<select id="other"></select
-          ></label>
-          <div id="balance"></div>
-          <label id="units"
-            >Quantidade<input
-              type="number"
-              id="qty"
-              value="1"
-              min="0"
-              max="9999"
-              required
-          /></label>
-          <div id="checkout">
-            <label
-              >Canal<select id="channel">
-                <option>Balcão</option>
-                <option>Online</option>
-              </select></label
-            ><label
-              >Pagamento<select id="method">
-                <option>Pix</option>
-                <option>Cartão</option>
-                <option>Dinheiro</option>
-                <option>Crédito da loja</option>
-              </select></label
-            ><label
-              >Desconto (%)<input
-                type="number"
-                value="0"
-                min="0"
-                max="80"
-                id="discount"
-            /></label>
-          </div>
-          <label>Motivo<input id="reason" maxlength="100" /></label>
-          <b id="amount"></b><button class="cta">Confirmar movimentação</button>
-        </form>
-        <p id="message" role="status"></p>
-        <button id="reset" hidden>Restaurar demonstração</button>
-      </aside>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Avesso</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      const d = document.documentElement;
+      d.dataset.t =
+        new URLSearchParams(location.search).get("t") ||
+        localStorage.getItem("avesso.tema") ||
+        (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+      function tema() {
+        d.dataset.t = d.dataset.t == "dark" ? "light" : "dark";
+        localStorage.setItem("avesso.tema", d.dataset.t);
+      }
+    </script>
+  </head>
+  <body>
+    <div class="faixa">
+      Frete grátis acima de R$ 299. Retire na loja Centro ou Shopping
     </div>
-    <p>
-      Os dois canais usam o saldo da filial selecionada. Os perfis e o crédito
-      de um cliente fictício são simulados neste navegador.
-    </p>
-  </main>
-  <dialog id="receipt">
-    <h2>Avesso · comprovante</h2>
-    <pre id="ticket"></pre>
-    <button onclick="window.print()">Imprimir</button
-    ><button onclick="this.closest('dialog').close()">Fechar</button>
-  </dialog>
-  <script type="module" src="app.mjs"></script>
+    <header>
+      <nav aria-label="Seções">
+        <button data-linha="f">Feminino</button>
+        <button data-linha="m">Masculino</button>
+        <button id="abrir-lojas">Lojas</button>
+      </nav>
+      <b class="marca">AVESSO</b>
+      <div class="atalhos">
+        <button id="abrir-busca">Buscar</button>
+        <button id="abrir-painel">Área da loja</button>
+        <button onclick="tema()">Claro / escuro</button>
+        <button id="abrir-sacola">Sacola (<span id="contagem">0</span>)</button>
+      </div>
+    </header>
+    <nav class="categorias" aria-label="Categorias">
+      <button data-categoria="Novidades">Novidades</button>
+      <button data-categoria="Camisetas">Camisetas</button>
+      <button data-categoria="Camisas">Camisas</button>
+      <button data-categoria="Calças">Calças</button>
+      <button data-categoria="Shorts">Shorts</button>
+      <button data-categoria="Vestidos">Vestidos</button>
+      <button data-categoria="Malhas">Malhas</button>
+      <button data-categoria="Alfaiataria">Alfaiataria</button>
+      <button data-categoria="Bolsas">Bolsas</button>
+      <button data-categoria="Outlet">Outlet</button>
+    </nav>
+
+    <main id="vitrine">
+      <input id="busca" type="search" placeholder="Buscar peça ou cor" aria-label="Buscar peça ou cor" hidden />
+      <h1 id="titulo-vitrine">Novidades de verão</h1>
+      <div class="filtros">
+        <select id="f-tamanho" aria-label="Tamanho">
+          <option value="">Tamanho</option>
+          <option>P</option>
+          <option>M</option>
+          <option>G</option>
+          <option>GG</option>
+          <option>Único</option>
+        </select>
+        <select id="f-cor" aria-label="Cor"><option value="">Cor</option></select>
+        <select id="f-preco" aria-label="Preço">
+          <option value="0">Preço</option>
+          <option value="10000">Até R$ 100</option>
+          <option value="20000">Até R$ 200</option>
+          <option value="30000">Até R$ 300</option>
+        </select>
+        <select id="f-loja" aria-label="Loja da vitrine">
+          <option value="0">Disponível na loja: Centro</option>
+          <option value="1">Disponível na loja: Shopping</option>
+        </select>
+        <select id="f-ordem" aria-label="Ordenar">
+          <option value="novo">Ordenar: mais recentes</option>
+          <option value="menor">Ordenar: menor preço</option>
+          <option value="maior">Ordenar: maior preço</option>
+        </select>
+      </div>
+      <p id="aviso" class="leitor" role="status"></p>
+      <div id="grade"></div>
+    </main>
+
+    <main id="painel" hidden>
+      <div class="barra">
+        <h1 id="title">Estoque</h1>
+        <nav aria-label="Telas da área da loja">
+          <button data-tab="Estoque">Estoque</button>
+          <button data-tab="Análises">Análises</button>
+          <button data-tab="Histórico">Histórico</button>
+        </nav>
+        <select id="shop" aria-label="Loja">
+          <option>Centro</option>
+          <option>Shopping</option>
+        </select>
+        <select id="role" aria-label="Perfil">
+          <option>Gerente</option>
+          <option>Vendedor</option>
+          <option>Estoquista</option>
+          <option>Administrador</option>
+        </select>
+      </div>
+      <section id="metrics"></section>
+      <div class="layout">
+        <section>
+          <div id="searchbar">
+            <input id="filter" type="search" placeholder="Buscar produto, cor ou código" aria-label="Busca" />
+            <button id="scan">Ler código</button>
+          </div>
+          <video id="video" playsinline muted hidden></video>
+          <div id="list"></div>
+        </section>
+        <aside>
+          <h2>Movimentação</h2>
+          <form id="form">
+            <label>Operador<input id="operator" value="Luiza" required maxlength="30" /></label>
+            <label>Operação<select id="action"></select></label>
+            <label id="original">Venda de origem<select id="sale"></select></label>
+            <label>Produto<select id="sku"></select></label>
+            <label id="replacement">Levar no lugar<select id="other"></select></label>
+            <div id="balance"></div>
+            <label id="units">Quantidade<input type="number" id="qty" value="1" min="0" max="9999" required /></label>
+            <div id="checkout">
+              <label>Canal<select id="channel"><option>Balcão</option><option>Online</option></select></label>
+              <label>Pagamento<select id="method"><option>Pix</option><option>Cartão</option><option>Dinheiro</option><option>Crédito da loja</option></select></label>
+              <label>Desconto (%)<input type="number" value="0" min="0" max="80" id="discount" /></label>
+            </div>
+            <label>Motivo<input id="reason" maxlength="100" /></label>
+            <b id="amount"></b>
+            <button class="cta">Confirmar movimentação</button>
+          </form>
+          <p id="message" role="status"></p>
+          <button id="reset" hidden>Restaurar demonstração</button>
+        </aside>
+      </div>
+    </main>
+
+    <footer>
+      <p>
+        Loja de demonstração. Nomes e preços são inventados. Os dois canais usam
+        o saldo da filial selecionada, e os perfis, o crédito e os pagamentos
+        são simulados neste navegador.
+      </p>
+      <p>
+        Fotos do Pexels: cottonbro studio, dayong tien, Engin Akyurt, Gülşah
+        Aydoğan, Luis Quintero, Marcelo Verfe, MART PRODUCTION, Mikhail
+        Konetski, MiM Fathi e Mr. Mockup.
+        <a href="fotos/CREDITOS.txt">Créditos por foto</a>
+      </p>
+    </footer>
+
+    <dialog id="sacola">
+      <h2>Sacola</h2>
+      <ul id="itens"></ul>
+      <p id="total"></p>
+      <label>Pagamento<select id="pagamento"><option>Pix</option><option>Cartão</option></select></label>
+      <p id="aviso-sacola" role="status"></p>
+      <button id="finalizar" class="cta">Finalizar compra</button>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
+    <dialog id="lojas">
+      <h2>Lojas</h2>
+      <button data-loja="0">Ver estoque da loja Centro</button>
+      <button data-loja="1">Ver estoque da loja Shopping</button>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
+    <dialog id="receipt">
+      <h2>Avesso · comprovante</h2>
+      <pre id="ticket"></pre>
+      <button onclick="window.print()">Imprimir</button>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
+    <script type="module" src="app.mjs"></script>
+  </body>
 </html>
