@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Avesso | Estoque e vendas</title
+  ><link rel="stylesheet" href="style.css" /><link rel="icon" href="data:," />
+  <header>
+    <strong>AVESSO<span>.</span></strong>
+    <nav>
+      <button data-tab="Estoque">Estoque</button
+      ><button data-tab="Análises">Análises</button
+      ><button data-tab="Histórico">Histórico</button>
+    </nav>
+    <select id="shop" aria-label="Loja">
+      <option>Centro</option>
+      <option>Shopping</option></select
+    ><select id="role" aria-label="Perfil">
+      <option>Gerente</option>
+      <option>Vendedor</option>
+      <option>Estoquista</option>
+      <option>Administrador</option>
+    </select>
+  </header>
+  <main>
+    <small>SIMULAÇÃO LOCAL / MODA E VAREJO</small>
+    <h1 id="title">Estoque</h1>
+    <section id="metrics"></section>
+    <div class="layout">
+      <article>
+        <div id="searchbar">
+          <input
+            id="filter"
+            type="search"
+            placeholder="Buscar produto, cor ou código"
+            aria-label="Busca"
+          /><button id="scan">▥ Ler código</button>
+        </div>
+        <video id="video" playsinline muted hidden></video>
+        <div id="list"></div>
+      </article>
+      <aside>
+        <h2>Movimentação</h2>
+        <form id="form">
+          <label
+            >Operador<input id="operator" value="Luiza" required maxlength="30"
+          /></label>
+          <label>Operação<select id="action"></select></label
+          ><label id="original"
+            >Venda de origem<select id="sale"></select
+          ></label>
+          <label>Produto<select id="sku"></select></label
+          ><label id="replacement"
+            >Levar no lugar<select id="other"></select
+          ></label>
+          <div id="balance"></div>
+          <label id="units"
+            >Quantidade<input
+              type="number"
+              id="qty"
+              value="1"
+              min="0"
+              max="9999"
+              required
+          /></label>
+          <div id="checkout">
+            <label
+              >Canal<select id="channel">
+                <option>Balcão</option>
+                <option>Online</option>
+              </select></label
+            ><label
+              >Pagamento<select id="method">
+                <option>Pix</option>
+                <option>Cartão</option>
+                <option>Dinheiro</option>
+                <option>Crédito da loja</option>
+              </select></label
+            ><label
+              >Desconto (%)<input
+                type="number"
+                value="0"
+                min="0"
+                max="80"
+                id="discount"
+            /></label>
+          </div>
+          <label>Motivo<input id="reason" maxlength="100" /></label>
+          <b id="amount"></b><button class="cta">Confirmar</button>
+        </form>
+        <p id="message" role="status"></p>
+        <button id="reset" hidden>Restaurar demonstração</button>
+      </aside>
+    </div>
+    <p>
+      Os dois canais usam o saldo da filial selecionada. Os perfis e o crédito
+      de um cliente fictício são simulados neste navegador.
+    </p>
+  </main>
+  <dialog id="receipt">
+    <h2>Avesso · comprovante</h2>
+    <pre id="ticket"></pre>
+    <button onclick="window.print()">Imprimir</button
+    ><button onclick="this.closest('dialog').close()">Fechar</button>
+  </dialog>
+  <script type="module" src="app.mjs"></script>
+</html>

@@ -1,4 +1,14 @@
-# Controle de Estoque (Software Store API)
+# Avesso · controle de estoque
+
+[**Abrir loja de roupas**](https://jcsvg.github.io/software-store-api/) · [Código da demonstração](loja/)
+
+[![Grade por cor e tamanho](imagens/readme/avesso.png)](https://jcsvg.github.io/software-store-api/)
+
+Os dois canais de venda compartilham saldos entre abas do navegador. São duas filiais e 24 variações de produto. Os perfis, o crédito e os pagamentos são simulados localmente. A leitura de câmera depende do suporte a BarcodeDetector. Também é possível digitar o código.
+
+Use `python -m http.server 4183 --directory loja` e abra http://localhost:4183. Execute `node --test tests/loja.mjs` com Node 22.
+
+## API original de licenças
 
 Projeto de Banco de Dados I da UEL. O painel permite consultar licenças de software e registrar vendas. A API grava a compra, o pagamento e a baixa de estoque na mesma transação.
 
