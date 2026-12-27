@@ -20,7 +20,7 @@
   </head>
   <body>
     <div class="faixa">
-      Frete grátis acima de R$ 299. Retire na loja Centro ou Shopping
+      Compre pelo site e retire na loja Centro ou Shopping
     </div>
     <header>
       <nav aria-label="Seções">
@@ -82,11 +82,34 @@
       <div id="grade"></div>
     </main>
 
+    <main id="peca" hidden>
+      <button type="button" id="voltar">Voltar</button>
+      <div class="ficha">
+        <img id="peca-foto" alt="" width="500" height="650" />
+        <div>
+          <h1 id="peca-nome"></h1>
+          <p id="peca-preco"></p>
+          <p id="peca-info"></p>
+          <label>Retirar na loja
+            <select id="peca-loja">
+              <option value="0">Centro</option>
+              <option value="1">Shopping</option>
+            </select>
+          </label>
+          <div id="peca-tamanhos" class="tm" role="group" aria-label="Tamanhos"></div>
+          <p id="peca-aviso" role="status"></p>
+          <table id="peca-saldo"></table>
+          <button type="button" id="peca-sacola" class="cta">Ver sacola</button>
+        </div>
+      </div>
+    </main>
+
     <main id="painel" hidden>
       <div class="barra">
         <h1 id="title">Estoque</h1>
         <nav aria-label="Telas da área da loja">
           <button data-tab="Estoque">Estoque</button>
+          <button data-tab="Retiradas">Retiradas</button>
           <button data-tab="Análises">Análises</button>
           <button data-tab="Histórico">Histórico</button>
         </nav>
@@ -158,6 +181,10 @@
       <p id="aviso-sacola" role="status"></p>
       <button id="finalizar" class="cta">Finalizar compra</button>
       <button onclick="this.closest('dialog').close()">Fechar</button>
+      <section id="meus-pedidos" hidden>
+        <h3>Seus pedidos</h3>
+        <ul id="pedidos"></ul>
+      </section>
     </dialog>
     <dialog id="lojas">
       <h2>Lojas</h2>

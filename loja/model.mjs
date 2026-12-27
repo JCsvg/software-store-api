@@ -33,13 +33,33 @@ export const catalogo = [
   ["Vestido", "Coral", 219, 96, "Verão", "Vestidos", "f", "vestido-coral"],
   ["Vestido", "Rosas", 139, 82, "Verão", "Vestidos", "f", "vestido-rosas"],
   ["Shorts jeans", "Claro", 129, 58, "Verão", "Shorts", "f", "shorts-jeans"],
-  ["Shorts de sarja", "Sortido", 89, 48, "Verão", "Shorts", "m", "shorts-sarja"],
+  [
+    "Shorts de sarja",
+    "Sortido",
+    89,
+    48,
+    "Verão",
+    "Shorts",
+    "m",
+    "shorts-sarja",
+  ],
 ];
 const outlet = ["vestido-rosas", "shorts-sarja"];
 export function iniciar() {
   const produtos = [];
-  for (const [nome, cor, preco, custo, colecao, categoria, linha, foto] of catalogo) {
-    for (const tamanho of categoria === "Bolsas" ? ["Único"] : ["P", "M", "G", "GG"]) {
+  for (const [
+    nome,
+    cor,
+    preco,
+    custo,
+    colecao,
+    categoria,
+    linha,
+    foto,
+  ] of catalogo) {
+    for (const tamanho of categoria === "Bolsas"
+      ? ["Único"]
+      : ["P", "M", "G", "GG"]) {
       const i = produtos.length;
       produtos.push({
         sku: String(410000 + i),
@@ -58,7 +78,8 @@ export function iniciar() {
     }
   }
   let estado = { produtos, historico: [], credito: 0 };
-  for (let i = 0; i < 19; i++) {
+  // da venda mais antiga para a mais nova, como o histórico cresce
+  for (let i = 18; i >= 0; i--) {
     const data = Date.now() - (i + 1) * 86400000;
     const sku = produtos[(i * 7) % produtos.length].sku;
     const filial = i % 2;
@@ -101,16 +122,19 @@ export function executar(origem, a) {
     sku,
     tipo,
     q,
-    canal,
-    pagamento,
     antes,
     valor: 0,
     custo: 0,
     motivo: a.motivo || "",
   };
+  // canal e pagamento só existem onde há dinheiro
+  if (tipo === "Venda") Object.assign(mov, { canal, pagamento });
+  if (a.pedido) mov.pedido = a.pedido;
   function baixar(prod, n) {
     if (prod.saldo[filial] < n)
-      throw Error("Saldo insuficiente em " + lojas[filial] + ".");
+      throw Error(
+        `Sem saldo de ${prod.nome} ${prod.cor} ${prod.tamanho} na loja ${lojas[filial]}.`,
+      );
     prod.saldo[filial] -= n;
   }
   if (tipo === "Venda") {
@@ -140,15 +164,18 @@ export function executar(origem, a) {
     p.saldo[filial] = q;
   } else {
     const venda = s.historico.find(
-      (x) => x.tipo === "Venda" && x.id === a.venda && x.sku === sku,
+      (x) => x.id === a.venda && compra(s, x)?.sku === sku,
     );
     if (!venda || venda.revertida || venda.q !== q)
       throw Error("Selecione uma venda válida e devolva todas as unidades.");
+    if (venda.filial !== filial)
+      throw Error(`A venda é da loja ${lojas[venda.filial]}. Devolva por lá.`);
+    const levado = compra(s, venda);
     venda.revertida = true;
     p.saldo[filial] += q;
     mov.venda = venda.id;
-    mov.custo = -venda.custo;
-    mov.valor = -venda.valor;
+    mov.custo = -levado.custo;
+    mov.valor = -levado.valor;
     if (tipo === "Troca") {
       const novo = s.produtos.find((x) => x.sku === a.novo && x !== p);
       if (!novo) throw Error("Selecione outro produto.");
@@ -167,14 +194,137 @@ export function executar(origem, a) {
   s.historico.push(mov);
   return s;
 }
+/** O que a cliente levou num movimento e ainda pode devolver ou trocar. */
+export function compra(s, m) {
+  if (m.tipo === "Venda")
+    return { sku: m.sku, q: m.q, valor: m.valor, custo: m.custo };
+  if (m.tipo === "Troca") {
+    const p = s.produtos.find((x) => x.sku === m.novo);
+    return (
+      p && { sku: p.sku, q: m.q, valor: p.preco * m.q, custo: p.custo * m.q }
+    );
+  }
+}
+export function pedir(origem, a) {
+  const { filial, itens, pagamento, data = Date.now() } = a;
+  const sorteio = a.sorteio ?? Math.random;
+  if (!itens.length) throw Error("A sacola está vazia.");
+  const numero = (origem.pedidos?.length ?? 0) + 1;
+  let s = origem,
+    total = 0;
+  for (const [sku, q] of itens) {
+    s = executar(s, {
+      sku,
+      q,
+      filial,
+      pagamento,
+      data,
+      pedido: numero,
+      nome: "Loja online",
+      perfil: "Vendedor",
+      tipo: "Venda",
+      canal: "Online",
+    });
+    total += s.historico.at(-1).valor;
+  }
+  s.pedidos ??= [];
+  let codigo;
+  do codigo = String(Math.floor(sorteio() * 9000) + 1000);
+  while (s.pedidos.some((p) => p.codigo === codigo));
+  s.pedidos.push({
+    numero,
+    codigo,
+    data,
+    filial,
+    itens,
+    total,
+    pagamento,
+    retirado: null,
+  });
+  return s;
+}
+export function situacao(s, pedido) {
+  const vendas = s.historico.filter(
+    (m) => m.tipo === "Venda" && m.pedido === pedido.numero,
+  );
+  if (vendas.length && vendas.every((m) => m.revertida)) return "Devolvido";
+  return pedido.retirado ? "Retirado" : "Aguardando retirada";
+}
+export function retirar(origem, { numero, perfil, data = Date.now() }) {
+  if (!roles[perfil]?.includes("Venda")) throw Error("Operador sem permissão.");
+  const s = structuredClone(origem);
+  const pedido = s.pedidos?.find((p) => p.numero === numero);
+  if (!pedido || situacao(s, pedido) !== "Aguardando retirada")
+    throw Error("Este pedido não está aguardando retirada.");
+  pedido.retirado = data;
+  return s;
+}
+/** Receita líquida de cada um dos últimos dias, do mais antigo para hoje. */
+export function porDia(s, filial, dias = 30, agora = Date.now()) {
+  const hoje = new Date(agora);
+  return Array.from({ length: dias }, (_, i) => {
+    const dia = new Date(
+      hoje.getFullYear(),
+      hoje.getMonth(),
+      hoje.getDate() - (dias - 1 - i),
+    );
+    const chave = dia.toDateString();
+    const valor = s.historico
+      .filter(
+        (m) => m.filial === filial && new Date(m.data).toDateString() === chave,
+      )
+      .reduce((n, m) => n + m.valor, 0);
+    return { dia: dia.getTime(), valor };
+  });
+}
+/** Peças da vitrine. Uma busca vale para a loja toda, sem linha nem categoria. */
+export function filtrar(produtos, filial, f = {}) {
+  const busca = (f.busca ?? "").trim().toLowerCase();
+  return Object.values(Object.groupBy(produtos, (p) => p.foto)).filter(
+    (grupo) => {
+      const p = grupo[0];
+      const naAba =
+        busca ||
+        ((!f.linha || p.linha === "u" || p.linha === f.linha) &&
+          (!f.categoria ||
+            f.categoria === "Novidades" ||
+            (f.categoria === "Outlet"
+              ? p.outlet
+              : p.categoria === f.categoria)));
+      return (
+        naAba &&
+        (!f.cor || p.cor === f.cor) &&
+        (!f.preco || p.preco <= f.preco) &&
+        (!f.tamanho ||
+          grupo.some((x) => x.tamanho === f.tamanho && x.saldo[filial] > 0)) &&
+        (p.nome + " " + p.cor + " " + p.categoria).toLowerCase().includes(busca)
+      );
+    },
+  );
+}
+/** Sacola guardada no navegador, sem códigos ou quantidades que não existem. */
+export function lerSacola(produtos, texto) {
+  try {
+    return JSON.parse(texto).filter(
+      ([sku, q]) =>
+        Number.isInteger(q) && q > 0 && produtos.some((p) => p.sku === sku),
+    );
+  } catch {
+    return [];
+  }
+}
 export function indicadores(s, filial, agora = Date.now()) {
   const hist = s.historico.filter((x) => x.filial === filial);
   const receita = hist.reduce((a, m) => a + m.valor, 0);
   const lucro = hist.reduce((a, m) => a + m.valor - m.custo, 0);
   const vendas = hist.filter((m) => m.tipo === "Venda");
+  // venda direta ou peça levada numa troca
+  const levados = hist
+    .filter((m) => !m.revertida && compra(s, m))
+    .map((m) => ({ ...compra(s, m), data: m.data }));
   const itens = s.produtos
     .map((p) => {
-      const v = vendas.filter((m) => m.sku === p.sku && !m.revertida);
+      const v = levados.filter((m) => m.sku === p.sku);
       const qtd = v
         .filter((m) => agora - m.data <= 30 * 86400000)
         .reduce((a, m) => a + m.q, 0);

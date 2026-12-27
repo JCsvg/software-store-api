@@ -4,7 +4,7 @@
 
 [![Vitrine da loja Avesso](imagens/readme/avesso.png)](https://jcsvg.github.io/software-store-api/)
 
-Os dois canais de venda compartilham saldos entre abas do navegador. A vitrine tem 12 produtos (45 variações de tamanho) em duas filiais, com filtros e sacola. A compra pelo site baixa o mesmo saldo que a área da loja usa. Nomes e preços são inventados. As fotos são do Pexels, com [créditos por foto](loja/fotos/CREDITOS.txt). Os perfis, o crédito e os pagamentos são simulados localmente. A leitura de câmera depende do suporte a BarcodeDetector. Também é possível digitar o código.
+Os dois canais de venda compartilham saldos entre abas do navegador. A vitrine tem 12 produtos (45 variações de tamanho) em duas filiais, com filtros e sacola. A compra pelo site baixa o mesmo saldo que a área da loja usa, gera um pedido com código de retirada e aparece na aba Retiradas. Cada peça tem página própria com o saldo das duas lojas, e as Análises mostram a receita por dia e a curva ABC. Nomes e preços são inventados. As fotos são do Pexels, com [créditos por foto](loja/fotos/CREDITOS.txt). Os perfis, o crédito e os pagamentos são simulados localmente. A leitura de câmera depende do suporte a BarcodeDetector. Também é possível digitar o código.
 
 Use `python -m http.server 4183 --directory loja` e abra http://localhost:4183. Execute `node --test tests/loja.mjs` com Node 22.
 

@@ -1,4 +1,16 @@
-import { roles, lojas, iniciar, executar, indicadores } from "./model.mjs";
+import {
+  roles,
+  lojas,
+  iniciar,
+  executar,
+  indicadores,
+  compra,
+  pedir,
+  retirar,
+  situacao,
+  porDia,
+} from "./model.mjs";
+import { graficoReceita, graficoAbc } from "./graficos.mjs";
 import { montarVitrine } from "./vitrine.mjs";
 const $ = (id) => document.getElementById(id),
   val = (id) => $(id).value;
@@ -13,6 +25,9 @@ let s = ler(),
 const label = (p) => p.nome + " " + p.cor + " · " + p.tamanho;
 const filial = () => $("shop").selectedIndex;
 const prod = (id) => s.produtos.find((x) => x.sku === val(id));
+const porSku = (sku) => s.produtos.find((x) => x.sku === sku);
+const recentes = (lista) =>
+  [...lista].sort((a, b) => b.data - a.data || (b.id ?? 0) - (a.id ?? 0));
 const tipo = () => val("action");
 function options(id, items) {
   const old = val(id);
@@ -51,19 +66,80 @@ function button(label, click, low = false) {
   return el;
 }
 function receipt(m) {
-  const p = s.produtos.find((x) => x.sku === m.sku);
+  const p = porSku(m.sku);
+  const volta = m.tipo === "Devolução" || m.tipo === "Troca";
   $("ticket").textContent = [
     "#" + m.id + " · " + m.tipo,
     new Date(m.data).toLocaleString("pt-BR"),
     lojas[m.filial] + " · " + m.nome,
     m.q + " × " + label(p),
-    m.novo ? "Novo item " + m.novo : "",
-    m.canal + " · " + m.pagamento,
-    "Total " + money(m.valor),
+    m.novo ? "Levou " + label(porSku(m.novo)) : "",
+    m.pedido ? "Pedido " + m.pedido : "",
+    m.tipo === "Transferência" ? "Para a loja " + lojas[1 - m.filial] : "",
+    m.tipo === "Venda" ? m.canal + " · " + m.pagamento : "",
+    m.tipo === "Venda" ? "Total " + money(m.valor) : "",
+    volta ? "Diferença " + money(m.valor) : "",
+    volta && m.valor < 0 ? "Entrou como crédito da loja" : "",
     "Saldo " + m.antes + " → " + m.depois,
     m.motivo,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   $("receipt").showModal();
+}
+function retiradas(f) {
+  const pedidos = recentes(s.pedidos?.filter((p) => p.filial === f) ?? []);
+  const espera = (p) => situacao(s, p) === "Aguardando retirada";
+  pedidos.sort((a, b) => espera(b) - espera(a));
+  table(
+    ["Pedido", "Código", "Data", "Itens", "Total", "Situação"],
+    pedidos.map((p) => [
+      p.numero,
+      p.codigo,
+      new Date(p.data).toLocaleDateString("pt-BR"),
+      p.itens.map(([sku, q]) => q + " × " + label(porSku(sku))).join(", "),
+      money(p.total),
+      espera(p) ? button("Entregar", () => entregar(p.numero)) : situacao(s, p),
+    ]),
+  );
+  if (!pedidos.length)
+    $("list").replaceChildren(
+      Object.assign(document.createElement("p"), {
+        className: "vazio",
+        textContent: "Nenhum pedido do site nesta loja.",
+      }),
+    );
+}
+async function entregar(numero) {
+  try {
+    await navigator.locks.request(chave, () => {
+      s = retirar(ler(), { numero, perfil: val("role") });
+      localStorage.setItem(chave, JSON.stringify(s));
+    });
+    $("message").textContent = "Pedido " + numero + " entregue.";
+  } catch (e) {
+    $("message").textContent = e.message;
+  }
+  refresh();
+}
+function analises(f, itens) {
+  table(
+    ["Curva", "Item", "Vendas", "Repor · 14 dias", "Sem venda · 30 dias"],
+    itens.map((p) => [
+      p.abc,
+      label(p),
+      money(p.vendas),
+      p.repor,
+      p.parado ? "Sim" : "",
+    ]),
+  );
+  const graficos = document.createElement("div");
+  graficos.className = "graficos";
+  graficos.append(
+    graficoReceita(porDia(s, f), money),
+    graficoAbc(itens, label),
+  );
+  $("list").prepend(graficos);
 }
 function refresh() {
   const f = filial(),
@@ -94,9 +170,13 @@ function refresh() {
       return el;
     }),
   );
+  const vende = roles[val("role")].includes("Venda");
   for (const b of document.querySelectorAll("[data-tab]")) {
     b.classList.toggle("active", b.dataset.tab === aba);
-    b.hidden = metrics.length < 4 && b.dataset.tab !== "Estoque";
+    b.hidden =
+      b.dataset.tab === "Retiradas"
+        ? !vende
+        : metrics.length < 4 && b.dataset.tab !== "Estoque";
   }
   $("searchbar").hidden = aba !== "Estoque";
   $("list").dataset.aba = aba;
@@ -136,34 +216,20 @@ function refresh() {
         money(p.preco),
       ]);
     }
-    table(
-      ["Produto", "Coleção", "P", "M", "G", "GG", "Único", "Preço"],
-      rows,
-    );
-  } else if (aba === "Análises")
-    table(
-      ["Curva", "Item", "Vendas", "Repor · 14 dias", "Sem venda · 30 dias"],
-      itens.map((p) => [
-        p.abc,
-        label(p),
-        money(p.vendas),
-        p.repor,
-        p.parado ? "Sim" : "",
-      ]),
-    );
+    table(["Produto", "Coleção", "P", "M", "G", "GG", "Único", "Preço"], rows);
+  } else if (aba === "Análises") analises(f, itens);
+  else if (aba === "Retiradas") retiradas(f);
   else
     table(
       ["Data", "Responsável", "Operação", "Código", "Saldo", "Detalhe"],
-      s.historico
-        .toReversed()
-        .map((m) => [
-          new Date(m.data).toLocaleDateString("pt-BR"),
-          m.nome,
-          m.tipo,
-          m.sku,
-          m.antes + " → " + m.depois,
-          button("#" + m.id, () => receipt(m)),
-        ]),
+      recentes(s.historico).map((m) => [
+        new Date(m.data).toLocaleDateString("pt-BR"),
+        m.nome,
+        m.tipo,
+        m.sku,
+        m.antes + " → " + m.depois,
+        button("#" + m.id, () => receipt(m)),
+      ]),
     );
   const op = roles[val("role")];
   options(
@@ -178,10 +244,12 @@ function refresh() {
     );
   options(
     "sale",
-    s.historico
-      .filter((x) => x.tipo === "Venda" && !x.revertida)
-      .toReversed()
-      .map((x) => [x.id, "#" + x.id + " · " + x.sku + " · " + money(x.valor)]),
+    recentes(s.historico)
+      .filter((x) => x.filial === f && !x.revertida && compra(s, x))
+      .map((x) => {
+        const c = compra(s, x);
+        return [x.id, `#${x.id} · ${label(porSku(c.sku))} · ${money(c.valor)}`];
+      }),
   );
   update();
   vitrine.desenhar();
@@ -193,7 +261,8 @@ function update() {
   $("replacement").hidden = t !== "Troca";
   $("checkout").hidden = t !== "Venda";
   $("qty").disabled = $("sku").disabled = exchange;
-  const sale = s.historico.find((x) => x.id === +val("sale"));
+  const escolhida = s.historico.find((x) => x.id === +val("sale"));
+  const sale = escolhida && compra(s, escolhida);
   if (exchange && sale) {
     $("sku").value = sale.sku;
     $("qty").value = sale.q;
@@ -325,22 +394,11 @@ $("scan").onclick = async () => {
 // vitrine e sacola: a compra pelo site é uma venda online no mesmo saldo
 async function comprar(itens, pagamento) {
   await navigator.locks.request(chave, () => {
-    let novo = ler();
-    for (const [sku, q] of itens)
-      novo = executar(novo, {
-        sku,
-        q,
-        filial: filial(),
-        nome: "Loja online",
-        perfil: "Vendedor",
-        tipo: "Venda",
-        canal: "Online",
-        pagamento,
-      });
-    s = novo;
+    s = pedir(ler(), { itens, pagamento, filial: filial() });
     localStorage.setItem(chave, JSON.stringify(s));
   });
   refresh();
+  return s.pedidos.at(-1);
 }
 const vitrine = montarVitrine({
   estado: () => s,
